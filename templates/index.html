@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareConnect AI - Patient Triage Assistant</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #f3f6fa;
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+            line-height: 1.5;
+        }
+        header {
+            background: #0f4c81;
+            color: #ffffff;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 { margin: 0; font-size: 1.35rem; }
+        header p { margin: 2px 0 0; font-size: 0.85rem; color: #dbeafe; }
+        nav a, .btn-link {
+            color: #ffffff;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.16);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-left: 8px;
+            display: inline-block;
+        }
+        nav a:hover { background: rgba(255, 255, 255, 0.28); }
+        .container {
+            max-width: 960px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .pill {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .pill-ok { border-color: #86efac; background: #f0fdf4; color: #166534; }
+        .pill-warn { border-color: #fde68a; background: #fefce8; color: #854d0e; }
+        .flash {
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-size: 0.92rem;
+        }
+        .flash-error { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .flash-info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; }
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+            margin-bottom: 18px;
+        }
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .chat-box {
+            max-height: 440px;
+            overflow-y: auto;
+            padding: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 14px;
+        }
+        .empty-state {
+            text-align: center;
+            color: #64748b;
+            padding: 36px 16px;
+            font-size: 0.95rem;
+        }
+        .msg {
+            margin-bottom: 14px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            max-width: 88%;
+        }
+        .msg-user {
+            background: #dbeafe;
+            margin-left: auto;
+            border: 1px solid #bfdbfe;
+        }
+        .msg-assistant {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            margin-right: auto;
+        }
+        .msg-meta {
+            font-size: 0.76rem;
+            color: #475569;
+            margin-bottom: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .sev-CRITICAL { background: #dc2626; color: #ffffff; }
+        .sev-URGENT { background: #d97706; color: #ffffff; }
+        .sev-ROUTINE { background: #16a34a; color: #ffffff; }
+        .sev-UNCLEAR { background: #64748b; color: #ffffff; }
+        .alert-box {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+        .tech-details {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 0.78rem;
+            color: #475569;
+        }
+        .form-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 180px;
+        }
+        label {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #334155;
+        }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.94rem;
+            font-family: inherit;
+        }
+        textarea { resize: vertical; min-height: 76px; }
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        button {
+            border: none;
+            border-radius: 6px;
+            padding: 10px 18px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary { background: #0f4c81; color: #ffffff; }
+        .btn-primary:hover { background: #0c3d68; }
+        .btn-secondary { background: #e2e8f0; color: #1e293b; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .quick-samples {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .sample-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            padding: 5px 10px;
+            font-size: 0.78rem;
+            border-radius: 999px;
+        }
+        .sample-btn:hover { background: #e2e8f0; }
+        .disclaimer {
+            font-size: 0.8rem;
+            color: #64748b;
+            text-align: center;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>CareConnect AI</h1>
+            <p>Intelligent Patient Triage &amp; Emergency Alert Platform</p>
+        </div>
+        <nav>
+            <a href="{{ url_for('index') }}">Triage Chat</a>
+            <a href="{{ url_for('dashboard') }}">Staff Dashboard &amp; Tests</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="status-bar">
+            <span class="pill">Region: {{ status.aws_region }}</span>
+            <span class="pill {{ 'pill-ok' if status.lex_configured else 'pill-warn' }}">
+                Amazon Lex v2: {{ 'Configured' if status.lex_configured else 'Fallback Mode' }}
+            </span>
+            <span class="pill pill-ok">Bedrock Model: {{ status.bedrock_model }}</span>
+            <span class="pill {{ 'pill-ok' if status.smtp_configured else 'pill-warn' }}">
+                SMTP Alerts: {{ 'Ready' if status.smtp_configured else 'Not Configured' }}
+            </span>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                    <div class="flash {{ 'flash-error' if category == 'error' else 'flash-info' }}">{{ msg }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <div class="chat-header">
+                <div>
+                    <strong>Session ID:</strong> <code>{{ triage.session_id }}</code>
+                    &nbsp;|&nbsp;
+                    <strong>Highest Severity:</strong>
+                    <span class="badge sev-{{ triage.highest_severity }}">{{ triage.highest_severity }}</span>
+                </div>
+                <form action="{{ url_for('new_session') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-secondary">Start New Session</button>
+                </form>
+            </div>
+
+            <div class="chat-box" id="chatBox">
+                {% if not triage.messages %}
+                    <div class="empty-state">
+                        Describe your symptoms below to begin automated triage.<br>
+                        Critical conditions (chest pain, stroke signs, breathing difficulty, severe bleeding)
+                        automatically trigger an emergency staff alert.
+                    </div>
+                {% else %}
+                    {% for item in triage.messages %}
+                        {% if item.role == 'user' %}
+                            <div class="msg msg-user">
+                                <div class="msg-meta">
+                                    <strong>Patient</strong>
+                                    <span>{{ item.timestamp }}</span>
+                                </div>
+                                <div>{{ item.text }}</div>
+                            </div>
+                        {% else %}
+                            <div class="msg msg-assistant">
+                                <div class="msg-meta">
+                                    <strong>CareConnect AI</strong>
+                                    <span class="badge sev-{{ item.analysis.severity }}">{{ item.analysis.severity }}</span>
+                                    <span>{{ item.timestamp }}</span>
+                                </div>
+                                <div>{{ item.text }}</div>
+
+                                {% if item.alert_status %}
+                                    <div class="alert-box">
+                                        <strong>Emergency Staff Email Alert ({{ item.alert_status.status }}):</strong>
+                                        {{ item.alert_status.detail }}
+                                    </div>
+                                {% endif %}
+
+                                <div class="tech-details">
+                                    <strong>Category:</strong> {{ item.analysis.category }} |
+                                    <strong>Matched Symptoms:</strong> {{ item.analysis.matched_symptoms | join(', ') if item.analysis.matched_symptoms else 'None' }} |
+                                    <strong>Lex v2:</strong> {{ item.lex.status }} ({{ item.lex.intent }}) |
+                                    <strong>Guidance Source:</strong> {{ item.ai_source }}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <form action="{{ url_for('chat') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patient_name">Patient Name (Optional)</label>
+                        <input type="text" id="patient_name" name="patient_name" maxlength="60"
+                               value="{{ triage.patient_name }}" placeholder="e.g., Alex Morgan">
+                    </div>
+                    <div class="form-group" style="max-width: 160px;">
+                        <label for="patient_age">Age (Optional)</label>
+                        <input type="number" id="patient_age" name="patient_age" min="0" max="120"
+                               value="{{ triage.patient_age }}" placeholder="e.g., 42">
+                    </div>
+                </div>
+
+                <label for="message">Describe Your Symptoms</label>
+                <textarea id="message" name="message" maxlength="1000" required
+                          placeholder="Example: I am having chest pain and shortness of breath since 15 minutes ago."></textarea>
+
+                <div class="quick-samples">
+                    <span style="font-size: 0.78rem; color: #64748b;">Quick Test Inputs:</span>
+                    <button type="button" class="sample-btn"
+                            onclick="fillSample('I have severe chest pain and pain radiating to my left arm.')">
+                        Critical: Chest Pain
+                    </button>
+                    <button type="button" class="sample-btn"
+                            onclick="fillSample('My father suddenly has slurred speech and face drooping.')">
+                        Critical: Stroke Signs
+                    </button>
+                    <button type="button" class="sample-btn"
+                            onclick="fillSample('I have had a high fever and persistent vomiting since last night.')">
+                        Urgent: High Fever
+                    </button>
+                    <button type="button" class="sample-btn"
+                            onclick="fillSample('I have a mild headache and runny nose.')">
+                        Routine: Cold Symptoms
+                    </button>
+                </div>
+
+                <div class="actions">
+                    <span style="font-size: 0.8rem; color: #64748b;">
+                        Multi-turn conversation history is preserved in this session.
+                    </span>
+                    <button type="submit" class="btn-primary">Analyze Symptoms</button>
+                </div>
+            </form>
+        </section>
+
+        <p class="disclaimer">
+            Educational Cloud Lab Prototype — Not a substitute for professional medical diagnosis or 911 emergency services.
+        </p>
+    </main>
+
+    <script>
+        var chatBox = document.getElementById("chatBox");
+        if (chatBox) {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        function fillSample(text) {
+            var input = document.getElementById("message");
+            if (input) {
+                input.value = text;
+                input.focus();
+            }
+        }
+    </script>
+</body>
+</html>
